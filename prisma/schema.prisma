@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReactionType {
+  LIKE
+  INSPIRING
+  MEMORABLE
+  PACK_SPIRIT
+}
+
+enum Rank {
+  RECRUE
+  ECLAIREUR
+  CHASSEUR
+  TRAQUEUR
+  PREDATEUR
+  ALPHA
+  LEGENDE
+}
+
+model User {
+  id          String      @id @default(cuid())
+  email       String      @unique
+  emailVerified DateTime?
+  name        String?
+  image       String?
+  passwordHash String?
+  bio         String?
+  reputation  Int         @default(0)
+  rank        Rank        @default(RECRUE)
+  chronicles  Chronicle[]
+  comments    Comment[]
+  reactions   Reaction[]
+  badges      UserBadge[]
+  accounts    Account[]
+  sessions    Session[]
+  hallOfFameEntry HallOfFameEntry?
+  crystals    Crystal[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Chronicle {
+  id         String   @id @default(cuid())
+  title      String
+  slug       String   @unique
+  excerpt    String?
+  content    String
+  category   String
+  coverImage String?
+  published  Boolean  @default(false)
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id])
+  comments   Comment[]
+  reactions  Reaction[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Comment {
+  id          String    @id @default(cuid())
+  content     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  authorId    String
+  chronicleId String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  chronicle   Chronicle @relation(fields: [chronicleId], references: [id], onDelete: Cascade)
+}
+
+model Reaction {
+  id          String       @id @default(cuid())
+  type        ReactionType
+  userId      String
+  chronicleId String
+  createdAt   DateTime     @default(now())
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chronicle   Chronicle    @relation(fields: [chronicleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chronicleId])
+}
+
+
+
+model Crystal {
+  id             String   @id @default(cuid())
+  userId         String
+  slug           String   @unique
+  title          String
+  symbolicPhrase String
+  story          String
+  reason         String
+  legacy         String
+  message        String
+  awardedAt      DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HallOfFameEntry {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  slug       String   @unique
+  title      String
+  quote      String
+  story      String
+  inductedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Badge {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String      @unique
+  description String
+  icon        String?
+  users       UserBadge[]
+}
+
+model UserBadge {
+  userId    String
+  badgeId   String
+  awardedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+
+  @@id([userId, badgeId])
+}
+
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
